@@ -1,0 +1,30 @@
+name: CI                          # shows up as the check name on PRs
+
+on:                               # triggers
+  push:
+    branches: [main]              # run when commits land on main
+  pull_request:                   # run on every PR targeting the repo
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest        # a fresh Linux VM per run
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4 # pulls your repo onto the runner
+
+      - name: Install Ninja
+        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        # g++ and CMake are preinstalled on ubuntu-latest; you only add Ninja
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja
+        # No -DCMAKE_CXX_COMPILER needed here — Linux defaults to g++.
+        # GoogleTest is fetched automatically by your FetchContent block.
+
+      - name: Build
+        run: cmake --build build
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+        # --output-on-failure prints logs when a test fails (essential in CI)
